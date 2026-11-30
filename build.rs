@@ -35,12 +35,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         writeln!(modules, "mod {name};")?;
         writeln!(
             arms,
-            "        {number} => Some(&{name}::{struct_name} {{}}),"
+            "        {number} => Some(Box::new({name}::{struct_name} {{}})),"
         )?;
     }
 
     let generated = format!(
-        "{modules}\npub fn get(day: u8) -> Option<&'static dyn crate::solution::Solution> {{\n    \
+        "{modules}\nfn get_generated(day: u8) -> Option<Box<dyn crate::solution::Solution>> {{\n    \
          match day {{\n{arms}        _ => None,\n    }}\n}}\n"
     );
     fs::write(out_dir.join("days_generated.rs"), generated)?;
