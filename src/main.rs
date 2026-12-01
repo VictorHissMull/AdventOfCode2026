@@ -1,4 +1,5 @@
-pub(crate) mod day00;
+mod day00;
+mod day01;
 mod days;
 mod solution;
 
@@ -25,7 +26,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let day = days::get(day).ok_or(format!("no solution for day {day}"))?;
     let answer = day.get_solution(false)?;
-    println!("{answer}");
+    println!("Part 1: {answer}");
+    println!("Part 2: {}", day.get_solution(true)?);
 
     Ok(())
 }
