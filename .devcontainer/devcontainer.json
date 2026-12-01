@@ -4,8 +4,7 @@
   "customizations": {
     "vscode": {
       "extensions": [
-        "rust-lang.rust-analyzer",
-        "vscodevim.vim"
+        "rust-lang.rust-analyzer"
       ]
     }
   }

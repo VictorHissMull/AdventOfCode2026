@@ -1,3 +1,4 @@
+pub(crate) mod day00;
 mod days;
 mod solution;
 

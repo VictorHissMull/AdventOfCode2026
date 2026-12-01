@@ -1,4 +1,9 @@
-use std::{env, fmt::Write, fs, path::PathBuf};
+use std::{
+    env,
+    fmt::Write,
+    fs,
+    path::PathBuf,
+};
 
 fn is_day(name: &str) -> bool {
     name.strip_prefix("day")
@@ -18,7 +23,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .collect();
     days.sort();
 
-    let mut modules = String::new();
     let mut arms = String::new();
     for name in &days {
         let path = src.join(name).join("mod.rs");
@@ -28,19 +32,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let number: u8 = name["day".len()..].parse()?;
         let struct_name = format!("Day{}", &name["day".len()..]);
         writeln!(
-            modules,
-            "#[path = {:?}]",
-            path.to_str().ok_or("non-UTF-8 path")?
-        )?;
-        writeln!(modules, "mod {name};")?;
-        writeln!(
             arms,
-            "        {number} => Some(Box::new({name}::{struct_name} {{}})),"
+            "        {number} => Some(Box::new(crate::{name}::{struct_name} {{}})),"
         )?;
     }
 
     let generated = format!(
-        "{modules}\nfn get_generated(day: u8) -> Option<Box<dyn crate::solution::Solution>> {{\n    \
+        "fn get_generated(day: u8) -> Option<Box<dyn crate::solution::Solution>> {{\n    \
          match day {{\n{arms}        _ => None,\n    }}\n}}\n"
     );
     fs::write(out_dir.join("days_generated.rs"), generated)?;
