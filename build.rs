@@ -1,9 +1,4 @@
-use std::{
-    env,
-    fmt::Write,
-    fs,
-    path::PathBuf,
-};
+use std::{env, fmt::Write, fs, path::PathBuf};
 
 fn is_day(name: &str) -> bool {
     name.strip_prefix("day")
@@ -30,10 +25,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             return Err(format!("{}: missing mod.rs", path.display()).into());
         }
         let number: u8 = name["day".len()..].parse()?;
-        let struct_name = format!("Day{}", &name["day".len()..]);
         writeln!(
             arms,
-            "        {number} => Some(Box::new(crate::{name}::{struct_name} {{}})),"
+            "        {number} => Some(Box::new(crate::{name}::Day {{}})),"
         )?;
     }
 

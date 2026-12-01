@@ -4,14 +4,14 @@ use crate::solution;
 
 static INPUT: &'static str = include_str!("input.txt");
 
-pub struct Day01 {}
+pub struct Day {}
 
-impl solution::Solution for Day01 {
-    fn get_solution(&self, part_two: bool) -> Result<Box<str>, Box<dyn std::error::Error>> {
-        if !part_two {
-            solution(INPUT)
+impl solution::Solution for Day {
+    fn get_solution(&self, partone: bool) -> Result<Option<Box<str>>, Box<dyn std::error::Error>> {
+        if partone {
+            Ok(Some(solution(INPUT)?))
         } else {
-            solution2(INPUT)
+            Ok(Some(solution2(INPUT)?))
         }
     }
 }
@@ -56,11 +56,11 @@ fn solution2(input: &str) -> Result<Box<str>, Box<dyn std::error::Error>> {
 mod test {
     use super::*;
 
-    static TEST: &'static str = include_str!("test.txt");
-    static TESTANS: &'static str = include_str!("testans.txt");
+    static EXAMPLE: &'static str = include_str!("example.txt");
+    static EXAMPLE_ANSWER: &'static str = include_str!("example_answer.txt");
 
     #[test]
     fn test_solution() {
-        assert_eq!(TESTANS, solution(TEST).unwrap().as_ref());
+        assert_eq!(EXAMPLE_ANSWER, solution(EXAMPLE).unwrap().as_ref());
     }
 }

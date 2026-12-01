@@ -25,9 +25,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("no day given: pass DAY or --day DAY")?;
 
     let day = days::get(day).ok_or(format!("no solution for day {day}"))?;
-    let answer = day.get_solution(false)?;
-    println!("Part 1: {answer}");
-    println!("Part 2: {}", day.get_solution(true)?);
+    let partone = day.get_solution(true)?;
+    println!("Part 1: {}", partone.unwrap());
+
+    if let Some(parttwo) = day.get_solution(false)? {
+        println!("Part 2: {parttwo}");
+    }
 
     Ok(())
 }
