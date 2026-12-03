@@ -1,4 +1,5 @@
 use crate::solution;
+use advent_of_code_2026::Grid;
 
 static INPUT: &'static str = include_str!("input.txt");
 
@@ -17,7 +18,7 @@ impl solution::Solution for Day {
 fn solve(input: &str) -> Result<Box<str>, Box<dyn std::error::Error>> {
     let grid = to_tree_grid(input);
     let largest_sidelength = {
-        let (h, w) = (grid.len(), grid[0].len());
+        let (h, w) = grid.size();
         h.min(w)
     };
 
@@ -27,23 +28,16 @@ fn solve(input: &str) -> Result<Box<str>, Box<dyn std::error::Error>> {
     Ok(count.to_string().into_boxed_str())
 }
 
-fn to_tree_grid(input: &str) -> Box<[Box<[bool]>]> {
-    input
-        .lines()
-        .map(|line| {
-            line.chars()
-                .map(|c| match c {
-                    '#' => true,
-                    '.' => false,
-                    c => panic!("Unexpected char {c}"),
-                })
-                .collect::<Box<[bool]>>()
-        })
-        .collect()
+fn to_tree_grid(input: &str) -> Grid<bool> {
+    Grid::new(input, |c| match c {
+        '#' => true,
+        '.' => false,
+        c => panic!("Unexpected char {c}"),
+    })
 }
 
-fn count_squares_of_sidelength(grid: &[Box<[bool]>], sidelength: usize) -> u64 {
-    let (h, w) = (grid.len(), grid[0].len());
+fn count_squares_of_sidelength(grid: &Grid<bool>, sidelength: usize) -> u64 {
+    let (w, h) = (grid.width(), grid.height());
     if sidelength > h.min(w) {
         panic!("sidelength {sidelength} larger than height {h} or width {w}");
     }
@@ -67,7 +61,7 @@ fn count_squares_of_sidelength(grid: &[Box<[bool]>], sidelength: usize) -> u64 {
 
 fn solve_part2(input: &str) -> Result<Box<str>, Box<dyn std::error::Error>> {
     let grid = to_tree_grid(input);
-    let (h, w) = (grid.len(), grid[0].len());
+    let (h, w) = grid.size();
     let smallest_gridsidelength = h.min(w);
 
     let mut total = 0;
@@ -80,8 +74,8 @@ fn solve_part2(input: &str) -> Result<Box<str>, Box<dyn std::error::Error>> {
     Ok(total.to_string().into_boxed_str())
 }
 
-fn count_square_with_sidevector(grid: &[Box<[bool]>], sidevector: (usize, usize)) -> u64 {
-    let (h, w) = (grid.len(), grid[0].len());
+fn count_square_with_sidevector(grid: &Grid<bool>, sidevector: (usize, usize)) -> u64 {
+    let (h, w) = grid.size();
     let (si, sj) = sidevector;
     let length = si + sj;
     if length > h.min(w) {

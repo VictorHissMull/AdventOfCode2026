@@ -10,6 +10,8 @@ use clap::Parser;
 use std::time::Instant;
 
 /// Run an Advent of Code solution.
+///
+/// No arguments: Run all days
 #[derive(Parser)]
 struct Cli {
     /// Day to run, e.g. `0` (template), `1` or `12`
