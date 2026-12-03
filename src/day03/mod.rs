@@ -93,7 +93,8 @@ fn count_square_with_sidevector(grid: &[Box<[bool]>], sidevector: (usize, usize)
         for j in si..(w - sj) {
             if grid[i][j]
                 && grid[i + si][j + sj]
-                && grid[i + si + sj][j + sj - si] & grid[i + sj][j - si]
+                && grid[i + si + sj][j + sj - si]
+                && grid[i + sj][j - si]
             {
                 count += 1;
             }
