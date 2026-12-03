@@ -6,6 +6,7 @@ mod days;
 mod solution;
 
 use clap::Parser;
+use std::time::Instant;
 
 /// Run an Advent of Code solution.
 #[derive(Parser)]
@@ -21,16 +22,35 @@ struct Cli {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cli = Cli::parse();
-    let day = cli
-        .day_positional
-        .or(cli.day_flag)
-        .ok_or("no day given: pass DAY or --day DAY")?;
+    let day = cli.day_positional.or(cli.day_flag);
 
+    if let Some(day) = day {
+        run(day)?;
+    } else {
+        for &day in days::DAYS.iter().skip(1) {
+            println!("Day {day:02}");
+            run(day)?;
+            println!("");
+        }
+    }
+    Ok(())
+}
+
+fn run(day: u8) -> Result<(), Box<dyn std::error::Error>> {
     let day = days::get(day).ok_or(format!("no solution for day {day}"))?;
+
+    let mut start = Instant::now();
     let partone = day.get_solution(true)?;
+    let mut elapsed = start.elapsed();
+
     println!("Part 1: {}", partone.unwrap());
+    println!("  (in {} micros)", elapsed.as_micros());
+
+    start = Instant::now();
     if let Some(parttwo) = day.get_solution(false)? {
+        elapsed = start.elapsed();
         println!("Part 2: {parttwo}");
+        println!("  (in {} micros)", elapsed.as_micros());
     }
 
     Ok(())

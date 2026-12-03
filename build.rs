@@ -18,6 +18,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .collect();
     days.sort();
 
+    let static_array = {
+        let mut array_entries = days
+            .iter()
+            .map(|name| {
+                name["day".len()..]
+                    .parse::<u8>()
+                    .unwrap_or_else(|e| panic!("{e}"))
+                    .to_string()
+            })
+            .collect::<Vec<_>>().join(",");
+
+        format!("const DAYS_GENERATED: [u8;{}] = [{}];", days.len(), array_entries)
+    };
+
     let mut arms = String::new();
     for name in &days {
         let path = src.join(name).join("mod.rs");
@@ -32,7 +46,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let generated = format!(
-        "fn get_generated(day: u8) -> Option<Box<dyn crate::solution::Solution>> {{\n    \
+        "{static_array}\n\nfn get_generated(day: u8) -> Option<Box<dyn crate::solution::Solution>> {{\n    \
          match day {{\n{arms}        _ => None,\n    }}\n}}\n"
     );
     fs::write(out_dir.join("days_generated.rs"), generated)?;
