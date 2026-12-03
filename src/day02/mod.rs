@@ -1,5 +1,3 @@
-use std::ops::Index;
-
 use crate::solution;
 
 static INPUT: &'static str = include_str!("input.txt");
