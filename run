@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+if [ -n "$1" ]; then
+	RUSTFLAGS="-C target-cpu=native" cargo run --release "$1"
+else
+	RUSTFLAGS="-C target-cpu=native" cargo run --release
+fi
+

@@ -47,13 +47,13 @@ fn run(day: u8) -> Result<(), Box<dyn std::error::Error>> {
     let mut elapsed = start.elapsed();
 
     println!("Part 1: {}", partone.unwrap());
-    println!("  (in {} micros)", elapsed.as_micros());
+    println!("  (in {:?})", elapsed);
 
     start = Instant::now();
     if let Some(parttwo) = day.get_solution(false)? {
         elapsed = start.elapsed();
         println!("Part 2: {parttwo}");
-        println!("  (in {} micros)", elapsed.as_micros());
+        println!("  (in {:?})", elapsed);
     }
 
     Ok(())

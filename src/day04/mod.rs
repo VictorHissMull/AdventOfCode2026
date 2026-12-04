@@ -1,5 +1,3 @@
-use std::sync::BarrierWaitResult;
-
 use crate::solution;
 
 static INPUT: &'static str = include_str!("input.txt");
@@ -11,64 +9,61 @@ impl solution::Solution for Day {
         if partone {
             Ok(Some(solve(INPUT).to_string().into_boxed_str()))
         } else {
-            // Ok(Some(solve_part2(INPUT)))
-
-            Ok(None)
+            Ok(Some(solve_part2(INPUT).to_string().into_boxed_str()))
         }
     }
 }
 
-const INSTRUCTIONS: &'static str = "roygbv";
-
-fn solve(input: &str) -> u64 {
+fn solve(input: &str) -> usize {
     input.lines().map(count_smallest_instruction).sum()
 }
 
-fn count_smallest_instruction(barcode: &str) -> u64 {
-    let mut instructions = String::with_capacity(barcode.len());
-    let mut code_it = barcode.chars();
+fn count_smallest_instruction(barcode: &str) -> usize {
+    for l in 1..barcode.len() {
+        if has_solution_of_length(barcode, l) {
+            return l;
+        }
+    }
+    barcode.len()
+}
 
-    while !can_print_barcode(&instructions, barcode) {
-        if let Some(next) = code_it.next() {
-            instructions.push(next);
-            if next == '?' {
-                for next in INSTRUCTIONS.chars() {
-                    _ = instructions.pop();
-                    instructions.push(next);
-                    if can_print_barcode(&instructions, barcode) {
-                        break;
-                    }
-                }
+fn has_solution_of_length(barcode: &str, length: usize) -> bool {
+    for i in 0..length {
+        let mut it = barcode.chars().skip(i).step_by(length);
+        let mut cur = it.next().unwrap();
+
+        for c in it {
+            match (cur, c) {
+                ('?', c) => cur = c,
+                (_, '?') => {}
+                (cur, c) if cur != c => return false,
+                _ => {}
             }
         }
     }
-    instructions.len() as u64
+    true
 }
 
-fn can_print_barcode(instructions: &str, barcode: &str) -> bool {
-    println!("Testing {instructions}");
-    if instructions.len() == 0 {
-        return false;
-    }
-    let pattern = std::iter::repeat(instructions).flat_map(str::chars);
-    barcode
-        .chars()
-        .zip(pattern)
-        .all(|(l, r)| r == '?' || l == r)
+fn solve_part2(input: &str) -> usize {
+    let mut input = input.to_owned();
+    input.retain(|c| !c.is_whitespace());
+    count_smallest_instruction(&input)
 }
-
-// fn solve_part2(input: &str) -> Result<Box<str>, Box<dyn std::error::Error>> {
-//     Ok(INPUT.into())
-// }
 
 #[cfg(test)]
 mod test {
     use super::*;
 
     static EXAMPLE: &'static str = include_str!("example.txt");
+    static EXAMPLE2: &'static str = include_str!("example2.txt");
 
     #[test]
     fn test_solve() {
         assert_eq!(16, solve(EXAMPLE));
+    }
+
+    #[test]
+    fn test_solve_part2() {
+        assert_eq!(16, solve_part2(EXAMPLE2));
     }
 }
