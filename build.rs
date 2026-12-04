@@ -27,9 +27,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .unwrap_or_else(|e| panic!("{e}"))
                     .to_string()
             })
-            .collect::<Vec<_>>().join(",");
+            .collect::<Vec<_>>()
+            .join(",");
 
-        format!("const DAYS_GENERATED: [u8;{}] = [{}];", days.len(), array_entries)
+        format!(
+            "const DAYS_GENERATED: [u8;{}] = [{}];",
+            days.len(),
+            array_entries
+        )
     };
 
     let mut arms = String::new();
