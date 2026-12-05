@@ -19,7 +19,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     days.sort();
 
     let static_array = {
-        let mut array_entries = days
+        let array_entries = days
             .iter()
             .map(|name| {
                 name["day".len()..]

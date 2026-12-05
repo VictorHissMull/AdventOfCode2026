@@ -3,6 +3,8 @@ mod day01;
 mod day02;
 mod day03;
 mod day04;
+mod day05;
+
 mod days;
 mod solution;
 
@@ -33,7 +35,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         for &day in days::DAYS.iter().skip(1) {
             println!("Day {day:02}");
             run(day)?;
-            println!("");
+            println!();
         }
     }
     Ok(())
