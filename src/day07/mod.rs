@@ -12,15 +12,85 @@ impl solution::Solution for Day {
         if partone {
             Ok(Some(solve(INPUT)?))
         } else {
-            // Ok(Some(solve_part2(INPUT)))
-
-            Ok(None)
+            Ok(Some(solve_part2(INPUT)?))
         }
     }
 }
 
 fn solve(input: &str) -> Result<Box<str>, Box<dyn std::error::Error>> {
-    Ok(input.into()) // Replace by actual solution
+    let instructions = parse(input);
+    let mut stack = InstrStack::new();
+
+    let shovelinstr = instructions.get_key_value("SHOVEL").unwrap();
+    stack.push(shovelinstr);
+
+    let coordinatesmap = resolve(&instructions, stack);
+    let shovel_coord = coordinatesmap.get("SHOVEL").unwrap();
+
+    Ok(format!("{},{}", shovel_coord.x, shovel_coord.y).into())
+}
+
+// fn solve_part2(input: &str) -> Result<Box<str>, Box<dyn std::error::Error>> {
+//     let instructions = parse(input);
+//     let mut stack = InstrStack::new();
+//
+//     let shovelinstr = instructions.get_key_value("X").unwrap();
+//     stack.push(shovelinstr);
+//
+//     let coordinatesmap = resolve(&instructions, stack);
+//     let shovel_coord = coordinatesmap.get("X").unwrap();
+//
+//     Ok(format!("{},{}", shovel_coord.x, shovel_coord.y).into())
+// }
+
+fn resolve<'a>(instructions: &'a InstrMap, mut stack: InstrStack<'a>) -> CoordMap {
+    let mut coords = CoordMap::new();
+
+    while let Some((key, instr)) = stack.pop() {
+        if coords.contains_key(key) {
+            continue;
+        }
+
+        match instr {
+            Instr::At(coord) => {
+                coords.insert(key.clone(), *coord);
+            }
+            Instr::From { delta, from } => {
+                if let Some(&from_coord) = coords.get(from) {
+                    let coord = Coord {
+                        x: from_coord.x + delta.x,
+                        y: from_coord.y + delta.y,
+                    };
+                    coords.insert(key.clone(), coord);
+                } else {
+                    stack.push((key, instr));
+                    let instr = instructions.get(from).unwrap();
+                    stack.push((from, instr));
+                }
+            }
+            Instr::Between { left, right } => match (coords.get(left), coords.get(right)) {
+                (_, None) => {
+                    stack.push((key, instr));
+                    let instr = instructions.get(right).unwrap();
+                    stack.push((right, instr));
+                }
+                (None, _) => {
+                    stack.push((key, instr));
+                    let instr = instructions.get(left).unwrap();
+                    stack.push((left, instr));
+                }
+                (Some(coordl), Some(coordr)) => {
+                    let mid = Coord {
+                        x: (coordr.x + coordl.x) / 2,
+                        y: (coordr.y + coordl.y) / 2,
+                    };
+                    coords.insert(key.clone(), mid);
+                }
+            },
+        }
+    }
+
+    coords
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,6 +100,7 @@ struct Coord {
 }
 
 type Name = String;
+type CoordMap = HashMap<Name, Coord>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Instr {
@@ -37,6 +108,9 @@ enum Instr {
     From { delta: Coord, from: Name },
     Between { left: Name, right: Name },
 }
+
+type InstrMap = HashMap<Name, Instr>;
+type InstrStack<'a> = Vec<(&'a Name, &'a Instr)>;
 
 impl Instr {
     fn from_str(s: &str) -> (Name, Self) {
@@ -75,15 +149,9 @@ impl Instr {
     }
 }
 
-type InstrMap = HashMap<Name, Instr>;
-
 fn parse(input: &str) -> InstrMap {
-    unimplemented!()
+    input.lines().map(Instr::from_str).collect()
 }
-
-// fn solve_part2(input: &str) -> Result<Box<str>, Box<dyn std::error::Error>> {
-//     Ok(INPUT.into())
-// }
 
 #[cfg(test)]
 mod test {
@@ -120,8 +188,8 @@ mod test {
         assert_eq!(expected, Instr::from_str(s));
     }
 
-    // #[test]
-    // fn test_solve() {
-    //     assert_eq!(EXAMPLE_ANSWER, solve(EXAMPLE).unwrap().as_ref());
-    // }
+    #[test]
+    fn test_solve() {
+        assert_eq!(EXAMPLE_ANSWER.trim(), solve(EXAMPLE).unwrap().as_ref());
+    }
 }
