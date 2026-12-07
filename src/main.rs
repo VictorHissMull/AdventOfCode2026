@@ -8,6 +8,7 @@ mod day06;
 
 mod days;
 mod solution;
+mod tracing;
 
 use clap::Parser;
 use std::time::Instant;

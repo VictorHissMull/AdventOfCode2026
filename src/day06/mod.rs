@@ -3,6 +3,7 @@ use std::collections::{HashMap, HashSet};
 use itertools::iproduct;
 
 use crate::solution;
+use crate::tracing::prelude::*;
 
 static INPUT: &str = include_str!("input.txt");
 
@@ -194,6 +195,7 @@ fn triangulate_wrt_botleft_and_botright(side: usize, d1: usize, d2: usize) -> (i
     )
 }
 
+#[trace]
 fn rotate_90(p: (i64, i64)) -> (i64, i64) {
     (p.1, -p.0)
 }

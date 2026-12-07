@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+if [ -n "$1" ]; then
+	RUST_LOG=AdventOfCode2026=trace cargo test "$1" -- --no-capture
+else
+	RUST_LOG=AdventOfCode2026=trace cargo test -- --no-capture
+fi
+
