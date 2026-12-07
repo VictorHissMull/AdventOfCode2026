@@ -1,6 +1,6 @@
 use crate::solution;
 
-static INPUT: &'static str = include_str!("input.txt");
+static INPUT: &str = include_str!("input.txt");
 
 pub struct Day {}
 
@@ -28,8 +28,8 @@ fn solve(input: &str) -> Result<Box<str>, Box<dyn std::error::Error>> {
 mod test {
     use super::*;
 
-    static EXAMPLE: &'static str = include_str!("example.txt");
-    static EXAMPLE_ANSWER: &'static str = include_str!("example_answer.txt");
+    static EXAMPLE: &str = include_str!("example.txt");
+    static EXAMPLE_ANSWER: &str = include_str!("example_answer.txt");
 
     #[test]
     fn test_solve() {

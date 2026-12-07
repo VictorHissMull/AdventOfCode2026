@@ -1,5 +1,5 @@
 use trace_macro::trace;
-use tracing_subscriber::{fmt::format::FmtSpan, EnvFilter};
+use tracing_subscriber::{EnvFilter, fmt::format::FmtSpan};
 
 #[trace]
 fn solve(input: &str) -> usize {
