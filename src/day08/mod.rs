@@ -72,7 +72,7 @@ fn char_at_loc(seed: &str, mut loc: usize) -> char {
     while loc > seed.len() {
         loc = find_a_prev_loc_with_same_char(seed.len(), loc);
     }
-    seed.chars().skip(loc - 1).next().unwrap()
+    seed.chars().nth(loc - 1).unwrap()
 }
 
 #[cfg(test)]

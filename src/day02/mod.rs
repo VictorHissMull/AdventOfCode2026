@@ -1,6 +1,6 @@
 use crate::solution;
 
-static INPUT: &'static str = include_str!("input.txt");
+static INPUT: &str = include_str!("input.txt");
 
 pub struct Day {}
 
@@ -24,7 +24,7 @@ fn solution(input: &str) -> u64 {
     total
 }
 
-static WAYPOINTS: &'static str = "roygbvroygbv";
+static WAYPOINTS: &str = "roygbvroygbv";
 
 fn cost(current: char, next: char) -> u64 {
     let l1 = WAYPOINTS.find(current).unwrap();

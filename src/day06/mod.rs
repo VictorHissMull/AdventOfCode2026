@@ -3,7 +3,6 @@ use std::collections::{HashMap, HashSet};
 use itertools::iproduct;
 
 use crate::solution;
-use crate::tracing::prelude::*;
 
 static INPUT: &str = include_str!("input.txt");
 

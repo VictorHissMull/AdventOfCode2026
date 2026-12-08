@@ -1,7 +1,7 @@
 use crate::solution;
 use advent_of_code_2026::Grid;
 
-static INPUT: &'static str = include_str!("input.txt");
+static INPUT: &str = include_str!("input.txt");
 
 pub struct Day {}
 

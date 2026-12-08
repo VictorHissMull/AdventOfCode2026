@@ -1,6 +1,6 @@
 use crate::solution;
 
-static INPUT: &'static str = include_str!("input.txt");
+static INPUT: &str = include_str!("input.txt");
 
 pub struct Day {}
 

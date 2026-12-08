@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use crate::solution;
 
-static INPUT: &'static str = include_str!("input.txt");
+static INPUT: &str = include_str!("input.txt");
 
 pub struct Day {}
 
@@ -45,7 +45,7 @@ fn solution2(input: &str) -> Result<Box<str>, Box<dyn std::error::Error>> {
 
     let mut counts: Vec<_> = fmap.into_iter().collect();
 
-    counts.sort_by(|(_, counta), (_, countb)| counta.cmp(countb));
+    counts.sort_by_key(|(_, counta)| *counta);
 
     let prod: u64 = counts.iter().take(3).map(|(n, _)| *n as u64).product();
 
