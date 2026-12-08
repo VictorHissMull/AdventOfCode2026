@@ -12,7 +12,9 @@ impl solution::Solution for Day {
         if partone {
             Ok(Some(solve(INPUT)?))
         } else {
-            Ok(Some(solve_part2(INPUT)?))
+            // Ok(Some(solve_part2(INPUT)?))
+
+            Ok(None)
         }
     }
 }
