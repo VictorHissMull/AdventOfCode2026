@@ -1,3 +1,4 @@
+use itertools::{Itertools, intersperse};
 use std::ops::Index;
 
 #[derive(Debug, PartialEq, Eq, Hash)]
@@ -42,6 +43,18 @@ impl<T> Index<usize> for Grid<T> {
     }
 }
 
+impl<T> ToString for Grid<T>
+where
+    T: ToString,
+{
+    fn to_string(&self) -> String {
+        (0..self.height())
+            .map(|r| self[r].iter().map(|x| x.to_string()).collect::<String>())
+            .intersperse("\n".to_string())
+            .collect()
+    }
+}
+
 impl Grid<u8> {
     pub fn from_ascii_string(input: String) -> Self {
         let width = input.lines().next().expect("No input line").len();
@@ -65,5 +78,33 @@ impl Grid<u8> {
 
     pub fn char_at(&self, row: usize, col: usize) -> char {
         self[row][col] as char
+    }
+
+    pub fn from_ascii_to_string(&self) -> String {
+        (0..self.height())
+            .map(|r| std::str::from_utf8(&self[r]).unwrap())
+            .intersperse("\n")
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    #[test]
+    fn test_parse_and_print_roundtrip() {
+        let example = r#"...#..
+......
+F...F.
+L..7..
+......
+...#.."#;
+
+        let grid = Grid::<char>::new(example, |c| c);
+        assert_eq!(example, &grid.to_string());
+
+        let grid = Grid::<u8>::from_ascii_str(example);
+        assert_eq!(example, &grid.from_ascii_to_string());
     }
 }
