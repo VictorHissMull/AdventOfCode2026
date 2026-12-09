@@ -1,5 +1,6 @@
 use itertools::{Itertools, intersperse};
 use std::ops::Index;
+use std::ops::IndexMut;
 
 #[derive(Debug, PartialEq, Eq, Hash)]
 pub struct Grid<T> {
@@ -26,6 +27,22 @@ impl<T> Grid<T> {
 
     pub fn size(&self) -> (usize, usize) {
         (self.height(), self.width)
+    }
+
+    pub fn get_row(&self, row: usize) -> Option<&[T]> {
+        if row >= self.height() {
+            None
+        } else {
+            Some(&self[row])
+        }
+    }
+
+    pub fn get(&self, (row, col): (usize, usize)) -> Option<&T> {
+        self.get_row(row).and_then(|r| r.get(col))
+    }
+
+    pub fn get_mut_unchecked(&mut self, (row, col): (usize, usize)) -> &mut T {
+        &mut self.data[self.width * row + col]
     }
 }
 
