@@ -1,6 +1,5 @@
-use itertools::{Itertools, intersperse};
+use itertools::Itertools;
 use std::ops::Index;
-use std::ops::IndexMut;
 
 #[derive(Debug, PartialEq, Eq, Hash)]
 pub struct Grid<T> {
