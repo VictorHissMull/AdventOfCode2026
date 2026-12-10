@@ -1,5 +1,5 @@
 use itertools::Itertools;
-use std::ops::Index;
+use std::ops::{Index, IndexMut};
 
 #[derive(Debug, PartialEq, Eq, Hash)]
 pub struct Grid<T> {
@@ -36,12 +36,71 @@ impl<T> Grid<T> {
         }
     }
 
+    pub fn get_row_mut(&mut self, row: usize) -> Option<&mut [T]> {
+        if row >= self.height() {
+            None
+        } else {
+            Some(&mut self[row])
+        }
+    }
+
     pub fn get(&self, (row, col): (usize, usize)) -> Option<&T> {
         self.get_row(row).and_then(|r| r.get(col))
     }
 
+    pub fn get_mut(&mut self, (row, col): (usize, usize)) -> Option<&mut T> {
+        self.get_row_mut(row).and_then(|r| r.get_mut(col))
+    }
+
     pub fn get_mut_unchecked(&mut self, (row, col): (usize, usize)) -> &mut T {
         &mut self.data[self.width * row + col]
+    }
+
+    /// Iterates over the rows of the grid, top to bottom.
+    pub fn rows(&self) -> std::slice::ChunksExact<'_, T> {
+        self.data.chunks_exact(self.width)
+    }
+
+    /// Iterates mutably over the rows of the grid, top to bottom.
+    pub fn rows_mut(&mut self) -> std::slice::ChunksExactMut<'_, T> {
+        self.data.chunks_exact_mut(self.width)
+    }
+
+    /// Iterates over every element in row-major order.
+    pub fn iter(&self) -> std::slice::Iter<'_, T> {
+        self.data.iter()
+    }
+
+    /// Iterates mutably over every element in row-major order.
+    pub fn iter_mut(&mut self) -> std::slice::IterMut<'_, T> {
+        self.data.iter_mut()
+    }
+}
+
+impl<T> IntoIterator for Grid<T> {
+    type Item = T;
+    type IntoIter = std::vec::IntoIter<T>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.data.into_vec().into_iter()
+    }
+}
+
+impl<'a, T> IntoIterator for &'a Grid<T> {
+    type Item = &'a T;
+    type IntoIter = std::slice::Iter<'a, T>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
+    }
+}
+
+impl<'a, T> IntoIterator for &'a mut Grid<T> {
+    type Item = &'a mut T;
+    type IntoIter = std::slice::IterMut<'a, T>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter_mut()
     }
 }
 
@@ -56,6 +115,18 @@ impl<T> Index<usize> for Grid<T> {
         );
         let start = self.width * row;
         &self.data[start..start + self.width]
+    }
+}
+
+impl<T> IndexMut<usize> for Grid<T> {
+    fn index_mut(&mut self, row: usize) -> &mut Self::Output {
+        assert!(
+            row < self.height(),
+            "row {row} out of bounds (height {})",
+            self.height()
+        );
+        let start = self.width * row;
+        &mut self.data[start..start + self.width]
     }
 }
 
@@ -122,5 +193,26 @@ L..7..
 
         let grid = Grid::<u8>::from_ascii_str(example);
         assert_eq!(example, &grid.from_ascii_to_string());
+    }
+
+    #[test]
+    fn test_iterators() {
+        let mut grid = Grid::<u8>::from_ascii_str("ab\ncd\nef");
+
+        assert_eq!(grid.rows().len(), 3);
+        assert_eq!(grid.rows().nth(1), Some(&b"cd"[..]));
+        assert_eq!(grid.iter().copied().collect::<Vec<_>>(), b"abcdef");
+
+        for row in grid.rows_mut() {
+            row[0] = b'x';
+        }
+        assert_eq!(grid.from_ascii_to_string(), "xb\nxd\nxf");
+
+        for c in grid.iter_mut() {
+            c.make_ascii_uppercase();
+        }
+        assert_eq!(grid.from_ascii_to_string(), "XB\nXD\nXF");
+
+        assert_eq!(grid.into_iter().collect::<Vec<_>>(), b"XBXDXF");
     }
 }
