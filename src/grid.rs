@@ -8,7 +8,16 @@ pub struct Grid<T> {
 }
 
 impl<T> Grid<T> {
-    pub fn new(input: &str, parser: impl FnMut(char) -> T) -> Self {
+    pub fn new(width: usize, vec: Vec<T>) -> Self {
+        assert!(vec.len().is_multiple_of(width));
+
+        Self {
+            data: vec.into(),
+            width,
+        }
+    }
+
+    pub fn from_parsing(input: &str, parser: impl FnMut(char) -> T) -> Self {
         let mut lines = input.lines().peekable();
         let width = lines.peek().expect("No input line").len();
         let data: Box<[T]> = lines.flat_map(str::chars).map(parser).collect();
@@ -56,6 +65,16 @@ impl<T> Grid<T> {
         &mut self.data[self.width * row + col]
     }
 
+    /// Iterates over every element in row-major order.
+    pub fn iter(&self) -> std::slice::Iter<'_, T> {
+        self.data.iter()
+    }
+
+    /// Iterates mutably over every element in row-major order.
+    pub fn iter_mut(&mut self) -> std::slice::IterMut<'_, T> {
+        self.data.iter_mut()
+    }
+
     /// Iterates over the rows of the grid, top to bottom.
     pub fn rows(&self) -> std::slice::ChunksExact<'_, T> {
         self.data.chunks_exact(self.width)
@@ -66,14 +85,22 @@ impl<T> Grid<T> {
         self.data.chunks_exact_mut(self.width)
     }
 
-    /// Iterates over every element in row-major order.
-    pub fn iter(&self) -> std::slice::Iter<'_, T> {
-        self.data.iter()
+    /// Iterates over every element with its `(row, col)` position, in row-major order.
+    pub fn iter_pos(&self) -> impl Iterator<Item = ((usize, usize), &T)> {
+        let w = self.width;
+        self.data
+            .iter()
+            .enumerate()
+            .map(move |(i, x)| ((i / w, i % w), x))
     }
 
-    /// Iterates mutably over every element in row-major order.
-    pub fn iter_mut(&mut self) -> std::slice::IterMut<'_, T> {
-        self.data.iter_mut()
+    /// Iterates mutably over every element with its `(row, col)` position, in row-major order.
+    pub fn iter_pos_mut(&mut self) -> impl Iterator<Item = ((usize, usize), &mut T)> {
+        let w = self.width;
+        self.data
+            .iter_mut()
+            .enumerate()
+            .map(move |(i, x)| ((i / w, i % w), x))
     }
 }
 
@@ -135,10 +162,20 @@ where
     T: ToString,
 {
     fn to_string(&self) -> String {
-        (0..self.height())
-            .map(|r| self[r].iter().map(|x| x.to_string()).collect::<String>())
-            .intersperse("\n".to_string())
-            .collect()
+        let smax = self.iter().map(|x| x.to_string().len()).max();
+        if let Some(smax) = smax {
+            (0..self.height())
+                .map(|r| {
+                    self[r]
+                        .iter()
+                        .map(|x| format!("{:^smax$}", x.to_string()))
+                        .collect::<String>()
+                })
+                .intersperse("\n".to_string())
+                .collect()
+        } else {
+            String::default()
+        }
     }
 }
 
@@ -188,7 +225,7 @@ L..7..
 ......
 ...#.."#;
 
-        let grid = Grid::<char>::new(example, |c| c);
+        let grid = Grid::<char>::from_parsing(example, |c| c);
         assert_eq!(example, &grid.to_string());
 
         let grid = Grid::<u8>::from_ascii_str(example);
@@ -213,6 +250,25 @@ L..7..
         }
         assert_eq!(grid.from_ascii_to_string(), "XB\nXD\nXF");
 
-        assert_eq!(grid.into_iter().collect::<Vec<_>>(), b"XBXDXF");
+        assert_eq!(
+            grid.iter_pos().map(|(p, &c)| (p, c)).collect::<Vec<_>>(),
+            vec![
+                ((0, 0), b'X'),
+                ((0, 1), b'B'),
+                ((1, 0), b'X'),
+                ((1, 1), b'D'),
+                ((2, 0), b'X'),
+                ((2, 1), b'F'),
+            ]
+        );
+
+        for ((r, c), x) in grid.iter_pos_mut() {
+            if r == c {
+                *x = b'.';
+            }
+        }
+        assert_eq!(grid.from_ascii_to_string(), ".B\nX.\nXF");
+
+        assert_eq!(grid.into_iter().collect::<Vec<_>>(), b".BX.XF");
     }
 }

@@ -29,7 +29,7 @@ fn solve(input: &str) -> Result<Box<str>, Box<dyn std::error::Error>> {
 }
 
 fn to_tree_grid(input: &str) -> Grid<bool> {
-    Grid::new(input, |c| match c {
+    Grid::from_parsing(input, |c| match c {
         '#' => true,
         '.' => false,
         c => panic!("Unexpected char {c}"),
