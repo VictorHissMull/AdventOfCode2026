@@ -1,8 +1,7 @@
-use itertools::Update;
-
-use crate::solution;
-
-use std::fmt::Write;
+use crate::{
+    day10::SearchResult::{NextTiles, Shelter},
+    solution,
+};
 
 static INPUT: &str = include_str!("input.txt");
 
@@ -11,7 +10,7 @@ pub struct Day {}
 impl solution::Solution for Day {
     fn get_solution(&self, partone: bool) -> Result<Option<Box<str>>, Box<dyn std::error::Error>> {
         if partone {
-            Ok(Some(solve(INPUT)?))
+            Ok(Some(solve(INPUT).to_string().into_boxed_str()))
         } else {
             // Ok(Some(solve_part2(INPUT)))
 
@@ -21,80 +20,71 @@ impl solution::Solution for Day {
 }
 
 type Grid = advent_of_code_2026::Grid<u8>;
-type DistGrid = advent_of_code_2026::Grid<i64>;
 
-fn solve(input: &str) -> Result<Box<str>, Box<dyn std::error::Error>> {
-    let input = r#"###################
-#@#...#@....#@....#
-#.#.#.#.###.#.#####
-#...#.#.#.#.#.#...#
-#.#####.#.#.#.#.#.#
-#....S#...#S#...#S#
-###################"#;
+fn solve(input: &str) -> i128 {
+    let grid_strings: Vec<_> = input.split("\n\n").collect();
 
-    let mut output = String::new();
+    let mut mult = 1i128;
 
-    writeln!(output);
+    for input in &grid_strings {
+        let mut grid = Grid::from_ascii_str(input);
 
-    let mut grid = Grid::from_ascii_str(input);
-
-    writeln!(output, "{}", grid.from_ascii_to_string());
-
-    let mut dgrid = {
-        let defaults = vec![100; grid.width() * grid.height()];
-        DistGrid::new(grid.width(), defaults)
-    };
-
-    let robots: Vec<(usize, usize)> = grid
-        .iter_pos()
-        .filter_map(|(p, ch)| if *ch == b'@' { Some(p) } else { None })
-        .collect();
-
-    writeln!(output);
-
-    writeln!(output, "{robots:?}");
-
-    let mut step = 1;
-    let mut tiles = robots;
-
-    while !tiles.is_empty() {
-        tiles = tiles
-            .into_iter()
-            .flat_map(|tile| find_next_tiles(&grid, tile))
+        let robots: Vec<(usize, usize)> = grid
+            .iter_pos()
+            .filter_map(|(p, ch)| if *ch == b'@' { Some(p) } else { None })
             .collect();
-        for &(i, j) in &tiles {
-            grid[i][j] = b'x';
-            dgrid[i][j] = step;
-        }
-        step += 1;
-        writeln!(output);
-        writeln!(output, "{}", grid.from_ascii_to_string());
+
+        let pathlengths: Vec<i32> = robots.iter().map(|p| path_length(&mut grid, *p)).collect();
+
+        mult *= pathlengths.iter().sum::<i32>() as i128;
     }
-
-    writeln!(output);
-
-    writeln!(output, "{}", dgrid.to_string());
-
-    Ok(output.into_boxed_str())
+    mult
 }
 
-fn find_next_tiles(grid: &Grid, p: (usize, usize)) -> Vec<(usize, usize)> {
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum SearchResult {
+    NextTiles(Vec<(usize, usize)>),
+    Shelter((usize, usize)),
+}
+
+fn find_next_tiles(grid: &Grid, p: (usize, usize)) -> SearchResult {
     let mut tiles = Vec::new();
     for d in DIRECTIONS {
-        if let Some(q) = d.neighbour_pos_of(p) {
-            let ch = grid.get(q);
-            if let Some(ch) = ch
-                && b'.' == *ch
-            {
-                tiles.push(q);
+        if let Some(q) = d.neighbour_pos_of(p)
+            && let Some(ch) = grid.get(q)
+        {
+            match *ch {
+                b'.' => {
+                    tiles.push(q);
+                }
+                b'S' => return Shelter(q),
+                _ => {}
             }
         }
     }
-    tiles
+    NextTiles(tiles)
 }
 
-fn path_length(grid: &Grid, start: (usize, usize)) {
-    unimplemented!()
+fn path_length(grid: &mut Grid, start: (usize, usize)) -> i32 {
+    let mut tiles: Vec<(usize, usize)> = vec![start];
+    let mut step = 1;
+
+    loop {
+        let mut new_tiles = Vec::new();
+        for tile in tiles {
+            let tiles = match find_next_tiles(grid, tile) {
+                Shelter(_) => return step,
+                NextTiles(tiles) => tiles,
+            };
+            new_tiles.extend_from_slice(&tiles);
+        }
+        tiles = new_tiles;
+
+        for &(i, j) in &tiles {
+            grid[i][j] = b'x';
+        }
+        step += 1;
+    }
 }
 
 enum Direction {
@@ -128,8 +118,8 @@ mod test {
 
     static EXAMPLE: &str = include_str!("example.txt");
 
-    // #[test]
-    // fn test_solve() {
-    //     assert_eq!(EXAMPLE_ANSWER, solve(EXAMPLE).unwrap().as_ref());
-    // }
+    #[test]
+    fn test_solve() {
+        assert_eq!(48384, solve(EXAMPLE));
+    }
 }
