@@ -19,7 +19,7 @@ impl solution::Solution for Day {
     }
 }
 
-type Grid = advent_of_code_2026::Grid<u8>;
+type Grid = crate::grid::Grid<u8>;
 
 fn solve(input: &str) -> i128 {
     let grid_strings: Vec<_> = input.split("\n\n").collect();

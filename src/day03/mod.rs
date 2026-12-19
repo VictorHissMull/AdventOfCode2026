@@ -1,5 +1,5 @@
+use crate::grid::Grid;
 use crate::solution;
-use advent_of_code_2026::Grid;
 
 static INPUT: &str = include_str!("input.txt");
 

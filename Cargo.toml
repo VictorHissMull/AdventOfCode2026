@@ -15,5 +15,12 @@ tracing-subscriber = {version = "0.3", features = ["env-filter"] }
 trace_macro = {path = "trace_macro"}
 ctor = "1.0.14"
 
+[dev-dependencies]
+criterion = "0.5"
+
+[[bench]]
+name = "benchmark"
+harness = false
+
 [workspace]
 members = ["trace_macro"]

@@ -52,15 +52,12 @@ fn gen_string_len(seed_len: usize, step: usize) -> usize {
 /// `target` is `1`-indexed
 #[trace(ret)]
 fn first_step_containing_target(seed_len: usize, target: usize) -> usize {
-    let mut step = 0usize;
-    while gen_string_len(seed_len, step) < target {
-        step += 1;
-    }
-    step
+    let root_of_determinant = f32::sqrt(1f32 + 8f32 * (target - seed_len) as f32);
+    ((root_of_determinant - 1.0) / 2.0).ceil() as usize
 }
 
 /// `loc` is of the form `loc = L(n) + i`,
-/// where `L(n)` is the lenght of the gen'ed string,
+/// where `L(n)` is the length of the generated string,
 /// so `char` at `loc` is equal to `char` at `2 * n - 1 - i`.
 fn find_a_prev_loc_with_same_char(seed_len: usize, loc: usize) -> usize {
     let n = first_step_containing_target(seed_len, loc) - 1;
@@ -70,6 +67,7 @@ fn find_a_prev_loc_with_same_char(seed_len: usize, loc: usize) -> usize {
 
 fn char_at_loc(seed: &str, mut loc: usize) -> char {
     while loc > seed.len() {
+        // println!("loc: {loc}");
         loc = find_a_prev_loc_with_same_char(seed.len(), loc);
     }
     seed.chars().nth(loc - 1).unwrap()

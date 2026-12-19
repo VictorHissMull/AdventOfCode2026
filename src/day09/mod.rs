@@ -47,7 +47,7 @@ fn printtime(((i, j), ch): ((usize, usize), u8)) -> u128 {
 //     Ok(INPUT.into())
 // }
 
-type Grid = advent_of_code_2026::Grid<u8>;
+type Grid = crate::grid::Grid<u8>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Direction {

@@ -1,13 +1,21 @@
 # AdventOfCode2026
 
-Solutions to AoC2026 in Rust.
+My solutions to AoC2026 in Rust.
 
 # Use
 
 ```sh
-./run [N]
+./run [day]
 ```
-where `N` is the day you want to evaluate. Leaving it out runs all days.
+where `day` is the day you want to evaluate. Leaving it out runs all days.
+Example: `./run 6` will run day 06.
+
+```sh
+./bench [day] [part]
+```
+
+to run the benchmark for `day` and `part` you are interested in.
+Leaving out `part` benchmarks both parts and leaving out `day` benchmarks all days.
 
 ## Development
 
