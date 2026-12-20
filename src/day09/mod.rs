@@ -1,6 +1,6 @@
 use core::fmt;
 use itertools::{Either, Itertools, iproduct};
-use std::fmt::{Display, write};
+use std::fmt::Display;
 use tracing::{debug, info};
 
 use crate::{
