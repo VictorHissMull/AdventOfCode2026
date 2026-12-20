@@ -4,7 +4,7 @@ use std::fmt::Display;
 use tracing::{debug, info};
 
 use crate::{
-    day09::FollowResult::{FoundDmgTrace, HitStart, HitStop},
+    day09::FollowResult::{FoundDmgTrace, HitStart},
     solution,
 };
 
@@ -81,18 +81,35 @@ impl Direction {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Choice(Pos, Direction, u8);
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Choice {
+    pos: Pos,
+    dir: Direction,
+    trace: u8,
+    deduced_positions: Vec<Pos>,
+}
 
 impl Choice {
     fn new(p: Pos, d: Direction, ch: u8) -> Self {
-        Self { 0: p, 1: d, 2: ch }
+        Self {
+            pos: p,
+            dir: d,
+            trace: ch,
+            deduced_positions: Vec::new(),
+        }
     }
 }
 
 impl Display for Choice {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "({:?}, {:?}, {})", self.0, self.1, char::from(self.2))
+        write!(
+            f,
+            "({:?}, {:?}, {}, {:?})",
+            self.pos,
+            self.dir,
+            char::from(self.trace),
+            self.deduced_positions
+        )
     }
 }
 
@@ -218,6 +235,7 @@ fn repair_traces(grid: &mut Grid) {
     // part 1 pass
     while !put_in_traces_single_scan(grid).is_empty() {}
 
+    let loop_len = grid.iter().filter(|&&ch| ch != b'#').count();
     let mut dmg_traces_count = grid.iter().filter(|&&ch| ch == b'.').count();
 
     // find a start
@@ -238,39 +256,56 @@ fn repair_traces(grid: &mut Grid) {
 
     // Stack of choices of trace picked containing: position, direction, trace
     let mut stack = Vec::<Choice>::new();
-    if let FoundDmgTrace(p, d) = follow_traces(grid, start, d, start) {
+    if let FoundDmgTrace(p, d) = follow_traces(grid, start, d) {
         determine_choices(grid, p, d.opposite(), &mut stack);
     } else {
         panic!("Already solved???");
     }
 
     let mut step = 0u128;
-    while let Some(&Choice { 0: p, 1: d, 2: ch }) = stack.last() {
+    while let Some(choice) = stack.last_mut() {
         step += 1;
-
         if step.is_multiple_of(10_000) {
             info!("{}", dmg_traces_count);
             info!("grid at step {:<4}:\n{}", step, grid.from_ascii_to_string());
         }
 
+        let &mut Choice {
+            pos: p,
+            dir: d,
+            trace: ch,
+            ..
+        } = choice;
+
         *grid.get_mut_unchecked(p) = ch;
         dmg_traces_count -= 1;
 
-        debug!("stack: [{}]", stack.iter().join(", "));
+        // Part 1 pass with bookkeeping
+        while let traces = put_in_traces_single_scan(grid)
+            && !traces.is_empty()
+        {
+            dmg_traces_count -= traces.len();
+            choice
+                .deduced_positions
+                .extend(traces.into_iter().map(|(p, _)| p));
+        }
+
+        debug!("traces left: {dmg_traces_count}");
+        debug!("stack:       [{}]", stack.iter().join(", "));
         debug!("grid:\n{}", grid.from_ascii_to_string());
 
-        match follow_traces(grid, p, d, start) {
+        match follow_traces(grid, p, d) {
             FoundDmgTrace(p, d) => {
                 if 0 == determine_choices(grid, p, d.opposite(), &mut stack) {
                     // No choice so no solution
-                    dmg_traces_count += pop_traces_and_reset_on_grid(grid, &mut stack);
+                    dmg_traces_count += pop_choice_and_reset_grid(grid, &mut stack);
                 }
             }
-            HitStart | HitStop => {
-                if dmg_traces_count == 0 {
+            HitStart(count) => {
+                if dmg_traces_count == 0 && count == loop_len {
                     return;
                 }
-                dmg_traces_count += pop_traces_and_reset_on_grid(grid, &mut stack);
+                dmg_traces_count += pop_choice_and_reset_grid(grid, &mut stack);
             }
         };
     }
@@ -281,31 +316,25 @@ fn repair_traces(grid: &mut Grid) {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum FollowResult {
     FoundDmgTrace((usize, usize), Direction),
-    HitStart,
-    HitStop,
+    HitStart(usize),
 }
 
-/// Returns `None` if we hit position `stop` or `start`.
-fn follow_traces(
-    grid: &Grid,
-    start: (usize, usize),
-    mut direction: Direction,
-    stop: (usize, usize),
-) -> FollowResult {
+/// Returns a `FollowResult` variant containing the number of steps traced
+/// if we hit position `stop` or `start`.
+fn follow_traces(grid: &Grid, start: (usize, usize), mut direction: Direction) -> FollowResult {
     let mut cur = start;
     let mut ch;
+    let mut count = 0;
 
     loop {
+        count += 1;
         (cur, ch) = neighbour_in_dir(grid, cur, direction).unwrap();
 
         if ch == b'.' {
             return FoundDmgTrace(cur, direction);
         }
-        if cur == stop {
-            return HitStop;
-        }
         if cur == start {
-            return HitStart;
+            return HitStart(count);
         }
 
         // find next direction
@@ -348,32 +377,33 @@ fn determine_choices(grid: &Grid, p: Pos, from: Direction, stack: &mut Vec<Choic
     choices_count
 }
 
-/// Pops traces from the stack and resets them on the grid.
-/// This is done untill we encounter an actual choice we made on the stack,
-/// i.e. choices with the same position back-to-back on the stack.
+/// Pops traces from the stack and reset it and deduced traces on the grid.
+/// Also checks for parent choice and pops and resets associated positions
+/// on the grid it if applicable.
 ///
-/// Returns the number of traces popped and reset on the grid.
-fn pop_traces_and_reset_on_grid(grid: &mut Grid, stack: &mut Vec<Choice>) -> usize {
-    let mut choice = stack.pop().unwrap();
-    let mut p = choice.0;
+/// Returns the number of traces reset on the grid.
+fn pop_choice_and_reset_grid(grid: &mut Grid, stack: &mut Vec<Choice>) -> usize {
+    let mut pos_to_reset = Vec::new();
 
+    let choice = stack.pop().unwrap();
     debug!("Resetting {}", choice);
+    let mut p = choice.pos;
+    pos_to_reset.push(p);
+    pos_to_reset.extend(choice.deduced_positions);
 
-    *grid.get_mut_unchecked(p) = b'.';
-    let mut count = 1;
-
-    while let Choice { 0: pp, .. } = *stack.last().unwrap()
-        && pp != p
-    {
-        choice = stack.pop().unwrap();
-        p = choice.0;
-
-        debug!("Also resetting {}", choice);
-
-        *grid.get_mut_unchecked(p) = b'.';
-        count += 1;
+    while stack.last().is_some_and(|top| top.pos != p) {
+        let choice = stack.pop().unwrap();
+        debug!("Resetting {}", choice);
+        p = choice.pos;
+        pos_to_reset.push(p);
+        pos_to_reset.extend(choice.deduced_positions);
     }
-    count
+
+    for &p in &pos_to_reset {
+        *grid.get_mut_unchecked(p) = b'.';
+    }
+
+    pos_to_reset.len()
 }
 
 #[cfg(test)]
@@ -424,19 +454,18 @@ L-J#LJ"#;
 
         assert_eq!(
             FoundDmgTrace((1, 1), Right),
-            follow_traces(&grid, (0, 0), Down, (5, 5))
+            follow_traces(&grid, (0, 0), Down)
         );
         assert_eq!(
             FoundDmgTrace((1, 2), Down),
-            follow_traces(&grid, (0, 0), Right, (5, 5))
+            follow_traces(&grid, (0, 0), Right)
         );
 
         let input = r#"F-7F7
 L-JLJ"#;
         let grid = Grid::from_ascii_str(input);
 
-        assert_eq!(HitStart, follow_traces(&grid, (0, 1), Right, (0, 3)));
-        assert_eq!(HitStop, follow_traces(&grid, (0, 0), Down, (0, 2)));
+        assert_eq!(HitStart(6), follow_traces(&grid, (0, 1), Right));
     }
 
     #[test]
