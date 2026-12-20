@@ -23,6 +23,13 @@ Copy and paste `day00` template module and increment suitably and add `mod dayXY
 
 Build script in `build.rs` scans for `dayXY/mod.rs` files and generates `days_generated.rs` with a `get(day: u32)` implementation that has an arm for each day.
 
+Formatting:
+
+- `.rs` files with rustfmt via `cargo fmt`
+- `.toml` files with:
+  - `taplo-cli` via `taplo fmt`
+  - `Cargo.toml` additionallly with `cargo-sort` via `cargo sort`
+
 ## AI usage
 
 No AI assistance was used during development of this code, except for a small part in the `build.rs` script.
