@@ -11,5 +11,6 @@ pub mod day09;
 pub mod day10;
 pub mod days;
 pub mod grid;
+pub mod gridgraph;
 pub mod solution;
 pub mod tracing;
