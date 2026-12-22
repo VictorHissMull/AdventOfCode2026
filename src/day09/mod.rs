@@ -1,12 +1,13 @@
-use core::fmt;
-use itertools::{Either, Itertools, iproduct};
-use std::fmt::Display;
-use tracing::{debug, info};
-
 use crate::{
     day09::FollowResult::{FoundDmgTrace, HitStart},
     solution,
 };
+use core::fmt;
+use itertools::{Either, Itertools, iproduct};
+use std::fmt::Display;
+use std::fmt::Write;
+
+use tracing::{debug, info};
 
 static INPUT: &str = include_str!("input.txt");
 
@@ -24,7 +25,7 @@ impl solution::Solution for Day {
 
 fn solve(input: &str) -> u128 {
     let mut grid = Grid::from_ascii_str(input);
-    while !put_in_traces_single_scan(&mut grid).is_empty() {}
+    while !put_in_traces_single_scan(&mut grid).is_some_and(|traces| traces.is_empty()) {}
 
     iproduct!(0..grid.height(), 0..grid.width())
         .map(|p| (p, *grid.get(p).unwrap()))
@@ -199,7 +200,8 @@ fn char_from_two_dirs(mut dirs: [Direction; 2]) -> u8 {
     }
 }
 
-fn put_in_traces_single_scan(grid: &mut Grid) -> Vec<((usize, usize), u8)> {
+/// Return None if grid is inconsistent
+fn put_in_traces_single_scan(grid: &mut Grid) -> Option<Vec<((usize, usize), u8)>> {
     let mut traces = Vec::new();
     for (i, j) in iproduct!(0..grid.height(), 0..grid.width()) {
         if grid[i][j] != b'.' {
@@ -208,18 +210,22 @@ fn put_in_traces_single_scan(grid: &mut Grid) -> Vec<((usize, usize), u8)> {
 
         let mut connections = possible_connecting_directions(grid, (i, j));
 
-        if connections.len() == 2 {
-            let (d1, _) = connections[0];
-            let (d2, _) = connections[1];
-            let ch = char_from_two_dirs([d1, d2]);
-            traces.push(((i, j), ch));
-        } else {
-            connections.retain(|(_, ch)| *ch != b'.');
-            if connections.len() == 2 {
+        match connections.len() {
+            0 | 1 => return None,
+            2 => {
                 let (d1, _) = connections[0];
                 let (d2, _) = connections[1];
                 let ch = char_from_two_dirs([d1, d2]);
                 traces.push(((i, j), ch));
+            }
+            _ => {
+                connections.retain(|(_, ch)| *ch != b'.');
+                if connections.len() == 2 {
+                    let (d1, _) = connections[0];
+                    let (d2, _) = connections[1];
+                    let ch = char_from_two_dirs([d1, d2]);
+                    traces.push(((i, j), ch));
+                }
             }
         }
     }
@@ -228,12 +234,12 @@ fn put_in_traces_single_scan(grid: &mut Grid) -> Vec<((usize, usize), u8)> {
         *grid.get_mut_unchecked((i, j)) = ch;
     }
 
-    traces
+    Some(traces)
 }
 
 fn repair_traces(grid: &mut Grid) {
     // part 1 pass
-    while !put_in_traces_single_scan(grid).is_empty() {}
+    while !put_in_traces_single_scan(grid).is_some_and(|traces| traces.is_empty()) {}
 
     let loop_len = grid.iter().filter(|&&ch| ch != b'#').count();
     let mut dmg_traces_count = grid.iter().filter(|&&ch| ch == b'.').count();
@@ -263,7 +269,7 @@ fn repair_traces(grid: &mut Grid) {
     }
 
     let mut step = 0u128;
-    while let Some(choice) = stack.last_mut() {
+    'choices: while let Some(choice) = stack.last_mut() {
         step += 1;
         if step.is_multiple_of(10_000) {
             info!("{}", dmg_traces_count);
@@ -281,18 +287,32 @@ fn repair_traces(grid: &mut Grid) {
         dmg_traces_count -= 1;
 
         // Part 1 pass with bookkeeping
-        while let traces = put_in_traces_single_scan(grid)
-            && !traces.is_empty()
-        {
-            dmg_traces_count -= traces.len();
-            choice
-                .deduced_positions
-                .extend(traces.into_iter().map(|(p, _)| p));
+        loop {
+            if let Some(traces) = put_in_traces_single_scan(grid) {
+                if traces.is_empty() {
+                    break;
+                }
+                dmg_traces_count -= traces.len();
+                choice
+                    .deduced_positions
+                    .extend(traces.into_iter().map(|(p, _)| p));
+            } else {
+                // Choice introduced inconsistency
+                dmg_traces_count += pop_choice_and_reset_grid(grid, &mut stack);
+                continue 'choices;
+            }
         }
 
         debug!("traces left: {dmg_traces_count}");
-        debug!("stack:       [{}]", stack.iter().join(", "));
-        debug!("grid:\n{}", grid.from_ascii_to_string());
+        // debug!("stack:       [{}]", stack.iter().join(", "));
+        // debug!("grid:\n{}", grid.from_ascii_to_string());
+
+        let stack_points: Vec<_> = stack
+            .iter()
+            .map(|Choice { pos, .. }| pos)
+            .copied()
+            .collect();
+        println!("grid:\n{}", to_string_with_highlight(grid, &stack_points));
 
         match follow_traces(grid, p, d) {
             FoundDmgTrace(p, d) => {
@@ -406,6 +426,53 @@ fn pop_choice_and_reset_grid(grid: &mut Grid, stack: &mut Vec<Choice>) -> usize 
     pos_to_reset.len()
 }
 
+fn to_string_with_highlight(grid: &Grid, hls: &[Pos]) -> String {
+    let mut output = String::with_capacity((grid.width() + 10) * grid.height());
+
+    for i in 0..grid.height() {
+        if i > 0 {
+            _ = writeln!(output);
+        }
+        for j in 0..grid.width() {
+            let c = grid[i][j] as char;
+            if hls.contains(&(i, j)) {
+                const ESC: char = 0o33 as char;
+                _ = write!(output, "{ESC}[43m{}{ESC}[0m", c);
+            } else {
+                _ = write!(output, "{c}");
+            }
+        }
+    }
+    output
+}
+
+fn repair_traces_tracking_circuit_ends(grid: &mut Grid) {
+    // part 1 pass
+    while !put_in_traces_single_scan(grid).is_some_and(|traces| traces.is_empty()) {}
+
+    let loop_len = grid.iter().filter(|&&ch| ch != b'#').count();
+    let mut dmg_traces_count = grid.iter().filter(|&&ch| ch == b'.').count();
+
+    // find a start
+    let (start, ch) = grid
+        .iter_pos()
+        .find_map(|(p, &ch)| {
+            if ch != b'#' && ch != b'.' {
+                Some((p, ch))
+            } else {
+                None
+            }
+        })
+        .unwrap();
+
+    let [forward, back] = {
+        let ds = connecting_directions(ch);
+        [ds[0], ds[1]]
+    };
+
+    unimplemented!()
+}
+
 #[cfg(test)]
 mod test {
     use super::Direction::*;
@@ -418,7 +485,7 @@ mod test {
     fn test_putin_traces() {
         let mut grid = Grid::from_ascii_str(EXAMPLE);
 
-        while !put_in_traces_single_scan(&mut grid).is_empty() {}
+        while !put_in_traces_single_scan(&mut grid).is_some_and(|traces| traces.is_empty()) {}
 
         assert_eq!(
             EXAMPLE_ANSWER.to_string().trim(),
