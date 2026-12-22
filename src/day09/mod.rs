@@ -4,9 +4,10 @@ use crate::{
 };
 use core::fmt;
 use itertools::{Either, Itertools, iproduct};
-use std::fmt::Display;
 use std::fmt::Write;
+use std::{collections::HashSet, fmt::Display};
 
+use trace_macro::trace;
 use tracing::{debug, info};
 
 static INPUT: &str = include_str!("input.txt");
@@ -446,16 +447,10 @@ fn to_string_with_highlight(grid: &Grid, hls: &[Pos]) -> String {
     output
 }
 
-fn repair_traces_tracking_circuit_ends(grid: &mut Grid) {
-    // part 1 pass
-    while !put_in_traces_single_scan(grid).is_some_and(|traces| traces.is_empty()) {}
-
-    let loop_len = grid.iter().filter(|&&ch| ch != b'#').count();
-    let mut dmg_traces_count = grid.iter().filter(|&&ch| ch == b'.').count();
-
-    // find a start
-    let (start, ch) = grid
-        .iter_pos()
+fn find_next_start(grid: &Grid, prev: Pos) -> Option<(Pos, Direction, Direction)> {
+    grid.iter_pos()
+        .skip_while(|&(p, _)| p != prev)
+        .skip(1)
         .find_map(|(p, &ch)| {
             if ch != b'#' && ch != b'.' {
                 Some((p, ch))
@@ -463,14 +458,86 @@ fn repair_traces_tracking_circuit_ends(grid: &mut Grid) {
                 None
             }
         })
-        .unwrap();
+        .map(|(start, ch)| {
+            let dirs = connecting_directions(ch);
+            (start, dirs[0], dirs[1])
+        })
+}
 
-    let [forward, back] = {
-        let ds = connecting_directions(ch);
-        [ds[0], ds[1]]
-    };
+#[derive(Debug, PartialEq, Eq)]
+struct Circuit {
+    body: HashSet<Pos>,
+    head: Pos,
+    tail: Pos,
+}
 
-    unimplemented!()
+impl PartialOrd for Circuit {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Circuit {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        match self.head.cmp(&other.head) {
+            std::cmp::Ordering::Equal => self.tail.cmp(&other.tail),
+            r => r,
+        }
+    }
+}
+
+#[trace(ret)]
+fn find_all_circuits(grid: &Grid) -> Vec<Circuit> {
+    let mut circuits = Vec::<Circuit>::new();
+
+    let mut prev = (0, 0);
+
+    'circuits: while let Some((start, forward, back)) = find_next_start(grid, prev) {
+        for c in &circuits {
+            if c.body.contains(&start) {
+                prev = start;
+                continue 'circuits;
+            }
+        }
+
+        debug!("Looking for circuit with start {start:?}");
+
+        let follow = |start, dir, body: &mut HashSet<Pos>| {
+            let mut cur = start;
+            let mut direction = dir;
+            let mut ch;
+
+            loop {
+                body.insert(cur);
+                (cur, ch) = neighbour_in_dir(grid, cur, direction).unwrap();
+
+                if ch == b'.' || cur == start {
+                    break cur;
+                }
+
+                direction = *connecting_directions(ch)
+                    .iter()
+                    .find(|&&d| d != direction.opposite())
+                    .unwrap();
+            }
+        };
+
+        let mut body = HashSet::new();
+        let head = follow(start, forward, &mut body);
+        if head == start {
+            circuits.push(Circuit {
+                body,
+                head: start,
+                tail: start,
+            });
+        } else {
+            let tail = follow(start, back, &mut body);
+            circuits.push(Circuit { body, head, tail });
+        }
+        prev = start;
+    }
+
+    circuits
 }
 
 #[cfg(test)]
@@ -533,6 +600,32 @@ L-JLJ"#;
         let grid = Grid::from_ascii_str(input);
 
         assert_eq!(HitStart(6), follow_traces(&grid, (0, 1), Right));
+    }
+
+    #[test]
+    fn test_find_all_circuits() {
+        let input = r#"F-7F7
+L-JLJ"#;
+        let grid = Grid::from_ascii_str(input);
+        let mut expected = vec![
+            Circuit {
+                body: HashSet::from([(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2)]),
+                head: (0, 1),
+                tail: (0, 1),
+            },
+            Circuit {
+                body: HashSet::from([(0, 3), (0, 4), (1, 3), (1, 4)]),
+                head: (0, 3),
+                tail: (0, 3),
+            },
+        ];
+
+        let mut circuits = find_all_circuits(&grid);
+        debug!("{circuits:?}");
+
+        expected.sort();
+        circuits.sort();
+        assert_eq!(expected, circuits);
     }
 
     #[test]
